@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>💰 GastApp - Gestor de Gastos</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    /* HEADER */
+    header {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    header h1 { font-size: 1.8rem; }
+    header h1 span { color: #a78bfa; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    #userSelect {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    #userSelect option { background: #302b63; }
+
+    /* CARDS SUPERIORES */
+    .top-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      padding: 30px 40px 0;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: transform 0.2s;
+    }
+
+    .card:hover { transform: translateY(-3px); }
+
+    .card-label {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .card-value.green { color: #34d399; }
+    .card-value.purple { color: #a78bfa; }
+    .card-value.yellow { color: #fbbf24; }
+
+    .card-icon { font-size: 2rem; margin-bottom: 12px; }
+
+    /* CONTENIDO PRINCIPAL */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 20px 40px 40px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 20px;
+      color: #a78bfa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* FORMULARIO */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      transition: border 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #a78bfa;
+    }
+
+    .form-group select option { background: #302b63; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-submit:hover { opacity: 0.9; transform: scale(1.01); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* LISTA DE GASTOS */
+    .gastos-list {
+      max-height: 400px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #a78bfa transparent;
+    }
+
+    .gasto-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border-left: 3px solid #a78bfa;
+      transition: background 0.2s;
+    }
+
+    .gasto-item:hover { background: rgba(255,255,255,0.09); }
+
+    .gasto-item.orejas { border-left-color: #fbbf24; }
+
+    .gasto-info { flex: 1; }
+    .gasto-categoria {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+    }
+    .gasto-descripcion { font-size: 0.9rem; margin: 2px 0; }
+    .gasto-fecha { font-size: 0.75rem; color: rgba(255,255,255,0.4); }
+
+    .gasto-right { text-align: right; }
+    .gasto-monto { font-weight: 700; color: #f87171; font-size: 1rem; }
+    .gasto-tamalbit { font-size: 0.75rem; color: #fbbf24; margin-top: 2px; }
+
+    /* TAMALBIT BANNER */
+    .tamalbit-banner {
+      background: linear-gradient(135deg, rgba(251,191,36,0.15), rgba(251,191,36,0.05));
+      border: 1px solid rgba(251,191,36,0.3);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tamalbit-banner .tb-icon { font-size: 2.5rem; }
+    .tamalbit-banner .tb-info { flex: 1; }
+    .tamalbit-banner .tb-title { font-size: 0.8rem; color: rgba(255,255,255,0.5); }
+    .tamalbit-banner .tb-count { font-size: 1.5rem; font-weight: 700; color: #fbbf24; }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s;
+      z-index: 999;
+      max-width: 320px;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: #065f46; border: 1px solid #34d399; }
+    #toast.error { background: #7f1d1d; border: 1px solid #f87171; }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: rgba(255,255,255,0.3);
+    }
+    .empty-state div { font-size: 3rem; margin-bottom: 10px; }
+
+    /* LOADING */
+    .loading { text-align: center; padding: 20px; color: rgba(255,255,255,0.4); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Gast<span>App</span></h1>
+  <div class="header-right">
+  <span style="background:rgba(255,255,255,0.1); padding:8px 16px; border-radius:20px; font-size:0.9rem;">
+    👤 Juan Andrés Hoyos
+  </span>
+</div>
+
+<!-- CARDS -->
+<div class="top-cards">
+  <div class="card">
+    <div class="card-icon">💳</div>
+    <div class="card-label">Saldo Disponible</div>
+    <div class="card-value green" id="saldoDisplay">$ --</div>
+  </div>
+  <div class="card">
+    <div class="card-icon">📊</div>
+    <div class="card-label">Total Gastado</div>
+    <div class="card-value purple" id="totalGastado">$ --</div>
+  </div>
+  <div class="card">
+    <div class="card-icon">🪙</div>
+    <div class="card-label">Tamalbits</div>
+    <div class="card-value yellow" id="tamalbitDisplay">0</div>
+  </div>
+</div>
+
+<!-- CONTENIDO PRINCIPAL -->
+<div class="main-content">
+
+  <!-- PANEL IZQUIERDO: FORMULARIO -->
+  <div class="panel">
+    <h2>➕ Registrar Gasto</h2>
+
+    <div class="tamalbit-banner">
+      <div class="tb-icon">🍗</div>
+      <div class="tb-info">
+        <div class="tb-title">Tus Tamalbits acumulados</div>
+        <div class="tb-count" id="tamalbitBanner">0 Tamalbits</div>
+      </div>
+      <div style="font-size:0.75rem; color:rgba(255,255,255,0.4); text-align:right;">
+        Gana 1 por cada<br><strong style="color:#fbbf24;">$10</strong> en Orejas de Pollo
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Categoría</label>
+      <select id="categoriaSelect" onchange="checkCategoria()">
+        <option value="">Selecciona una categoría...</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Monto ($)</label>
+      <input type="number" id="montoInput" placeholder="0.00" min="0.01" step="0.01" oninput="calcularTamalbits()"/>
+    </div>
+
+    <div class="form-group">
+      <label>Descripción (opcional)</label>
+      <textarea id="descripcionInput" rows="2" placeholder="¿En qué gastaste?"></textarea>
+    </div>
+
+    <div id="tamalbitPreview" style="display:none; background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.3); border-radius:10px; padding:10px; margin-bottom:16px; font-size:0.85rem; color:#fbbf24; text-align:center;">
+      🪙 Ganarías <strong id="tamalbitPreviewCount">0</strong> Tamalbits con este gasto
+    </div>
+
+    <button class="btn-submit" id="btnRegistrar" onclick="registrarGasto()">
+      Registrar Gasto
+    </button>
+  </div>
+
+  <!-- PANEL DERECHO: HISTORIAL -->
+  <div class="panel">
+    <h2>📋 Historial de Gastos</h2>
+    <div class="gastos-list" id="gastosList">
+      <div class="loading">Cargando gastos...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:8080/api';
+let usuarioActual = 3;
+let saldoActual = 0;
+
+async function init() {
+  await cargarCategorias();
+  await actualizarDatos();
+}
+
+  // ═══════════════════════════════
+  // CARGAR USUARIOS
+  // ═══════════════════════════════
+
+  // ═══════════════════════════════
+  // CARGAR CATEGORÍAS
+  // ═══════════════════════════════
+  async function cargarCategorias() {
+    try {
+      const res = await fetch(`${API}/categorias`);
+      const categorias = await res.json();
+      const select = document.getElementById('categoriaSelect');
+      select.innerHTML = '<option value="">Selecciona una categoría...</option>';
+      categorias.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.nombre;
+        opt.dataset.nombre = c.nombre;
+        select.appendChild(opt);
+      });
+    } catch (e) {
+      showToast('Error al cargar categorías', 'error');
+    }
+  }
+
+  // ═══════════════════════════════
+  // ACTUALIZAR TODOS LOS DATOS
+  // ═══════════════════════════════
+  async function actualizarDatos() {
+    await cargarSaldo();
+    await cargarGastos();
+  }
+
+  // ═══════════════════════════════
+  // CARGAR SALDO
+  // ═══════════════════════════════
+  async function cargarSaldo() {
+    try {
+      const res = await fetch(`${API}/saldo/${usuarioActual}`);
+      const data = await res.json();
+      saldoActual = data.saldoApi;
+      document.getElementById('saldoDisplay').textContent = `$ ${parseFloat(data.saldoApi).toFixed(2)}`;
+      document.getElementById('tamalbitDisplay').textContent = data.tamalbitsTotales;
+      document.getElementById('tamalbitBanner').textContent = `${data.tamalbitsTotales} Tamalbits`;
+    } catch (e) {
+      document.getElementById('saldoDisplay').textContent = '$ Error';
+    }
+  }
+
+  // ═══════════════════════════════
+  // CARGAR GASTOS
+  // ═══════════════════════════════
+  async function cargarGastos() {
+    try {
+      const res = await fetch(`${API}/gastos/${usuarioActual}`);
+      const gastos = await res.json();
+
+      const lista = document.getElementById('gastosList');
+
+      if (gastos.length === 0) {
+        lista.innerHTML = `
+          <div class="empty-state">
+            <div>🧾</div>
+            <p>No hay gastos registrados</p>
+          </div>`;
+        document.getElementById('totalGastado').textContent = '$ 0.00';
+        return;
+      }
+
+      // Calcular total
+      const total = gastos.reduce((sum, g) => sum + parseFloat(g.monto), 0);
+      document.getElementById('totalGastado').textContent = `$ ${total.toFixed(2)}`;
+
+      // Renderizar lista (más recientes primero)
+      lista.innerHTML = gastos.reverse().map(g => `
+        <div class="gasto-item ${g.categoriaNombre === 'Orejas de Pollo' ? 'orejas' : ''}">
+          <div class="gasto-info">
+            <div class="gasto-categoria">${g.categoriaNombre}</div>
+            <div class="gasto-descripcion">${g.descripcion || 'Sin descripción'}</div>
+            <div class="gasto-fecha">${formatFecha(g.fechaGasto)}</div>
+          </div>
+          <div class="gasto-right">
+            <div class="gasto-monto">- $ ${parseFloat(g.monto).toFixed(2)}</div>
+            ${g.tamalbitGanados > 0 ? `<div class="gasto-tamalbit">🪙 +${g.tamalbitGanados} Tamalbits</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+    } catch (e) {
+      showToast('Error al cargar gastos', 'error');
+    }
+  }
+
+  // ═══════════════════════════════
+  // REGISTRAR GASTO
+  // ═══════════════════════════════
+  async function registrarGasto() {
+    const categoriaId = document.getElementById('categoriaSelect').value;
+    const monto = parseFloat(document.getElementById('montoInput').value);
+    const descripcion = document.getElementById('descripcionInput').value;
+
+    if (!categoriaId) return showToast('Selecciona una categoría', 'error');
+    if (!monto || monto <= 0) return showToast('Ingresa un monto válido', 'error');
+    if (monto > saldoActual) return showToast(`Saldo insuficiente. Disponible: $${saldoActual}`, 'error');
+
+    const btn = document.getElementById('btnRegistrar');
+    btn.disabled = true;
+    btn.textContent = 'Procesando...';
+
+    try {
+      const res = await fetch(`${API}/gastos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usuarioId: parseInt(usuarioActual),
+          categoriaId: parseInt(categoriaId),
+          monto: monto,
+          descripcion: descripcion
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const msg = data.tamalbitGanados > 0
+          ? `✅ Gasto registrado! 🪙 +${data.tamalbitGanados} Tamalbits ganados!`
+          : '✅ Gasto registrado exitosamente';
+        showToast(msg, 'success');
+
+        // Limpiar formulario
+        document.getElementById('montoInput').value = '';
+        document.getElementById('descripcionInput').value = '';
+        document.getElementById('categoriaSelect').value = '';
+        document.getElementById('tamalbitPreview').style.display = 'none';
+
+        await actualizarDatos();
+      } else {
+        const error = await res.text();
+        showToast(`Error: ${error}`, 'error');
+      }
+    } catch (e) {
+      showToast('Error de conexión con el servidor', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Registrar Gasto';
+    }
+  }
+
+  // ═══════════════════════════════
+  // HELPERS
+  // ══════════
+
+  function checkCategoria() {
+    calcularTamalbits();
+  }
+
+  function calcularTamalbits() {
+    const select = document.getElementById('categoriaSelect');
+    const selectedOption = select.options[select.selectedIndex];
+    const monto = parseFloat(document.getElementById('montoInput').value) || 0;
+    const preview = document.getElementById('tamalbitPreview');
+
+    if (selectedOption && selectedOption.dataset.nombre === 'Orejas de Pollo' && monto > 0) {
+      const tamalbits = Math.floor(monto / 10);
+      document.getElementById('tamalbitPreviewCount').textContent = tamalbits;
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+  }
+
+  function formatFecha(fechaStr) {
+    if (!fechaStr) return '';
+    const fecha = new Date(fechaStr);
+    return fecha.toLocaleString('es-CO', {
+      day: '2-digit', month: 'short',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = `show ${type}`;
+    setTimeout(() => toast.className = '', 3500);
+  }
+
+  // Iniciar
+  init();
+
+  // Refrescar saldo cada 30 segundos
+  setInterval(cargarSaldo, 30000);
+</script>
+</body>
+</html>
